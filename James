@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>James Paroparo G</title>
+<style>
+  body {
+    margin: 0;
+    background: #70c5ce;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: Arial, sans-serif;
+  }
+  canvas {
+    background: linear-gradient(#70c5ce, #ffffff);
+    border-radius: 12px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game" width="360" height="520"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let bird = { x: 70, y: 260, r: 14, v: 0 };
+let gravity = 0.55;
+let jumpForce = -9;
+let pipes = [];
+let score = 0;
+let best = localStorage.getItem("jamesBest") || 0;
+let gameOver = false;
+
+function jump() {
+  if (!gameOver) bird.v = jumpForce;
+  else location.reload();
+}
+
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") jump();
+});
+canvas.addEventListener("click", jump);
+canvas.addEventListener("touchstart", jump);
+
+function addPipe() {
+  let gap = 140;
+  let top = Math.random() * 220 + 40;
+  pipes.push({
+    x: canvas.width,
+    top,
+    bottom: canvas.height - top - gap,
+    passed: false
+  });
+}
+
+setInterval(() => {
+  if (!gameOver) addPipe();
+}, 1600);
+
+function update() {
+  if (gameOver) return;
+
+  bird.v += gravity;
+  bird.y += bird.v;
+
+  if (bird.y + bird.r > canvas.height || bird.y < 0) gameOver = true;
+
+  pipes.forEach(p => {
+    p.x -= 2.2;
+
+    if (
+      bird.x + bird.r > p.x &&
+      bird.x - bird.r < p.x + 50 &&
+      (bird.y - bird.r < p.top ||
+       bird.y + bird.r > canvas.height - p.bottom)
+    ) gameOver = true;
+
+    if (!p.passed && p.x + 50 < bird.x) {
+      score++;
+      p.passed = true;
+      if (score > best) {
+        best = score;
+        localStorage.setItem("jamesBest", best);
+      }
+    }
+  });
+
+  pipes = pipes.filter(p => p.x + 50 > 0);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Title
+  ctx.fillStyle = "#000";
+  ctx.font = "20px Arial";
+  ctx.fillText("James Paroparo G", 90, 30);
+
+  // Bird
+  ctx.fillStyle = "#FFD700";
+  ctx.beginPath();
+  ctx.arc(bird.x, bird.y, bird.r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pipes
+  ctx.fillStyle = "#2ecc71";
+  pipes.forEach(p => {
+    ctx.fillRect(p.x, 0, 50, p.top);
+    ctx.fillRect(p.x, canvas.height - p.bottom, 50, p.bottom);
+  });
+
+  // Score
+  ctx.font = "16px Arial";
+  ctx.fillText(`Score: ${score}`, 10, 55);
+  ctx.fillText(`Best: ${best}`, 10, 75);
+
+  if (gameOver) {
+    ctx.font = "28px Arial";
+    ctx.fillText("GAME OVER", 85, 270);
+    ctx.font = "16px Arial";
+    ctx.fillText("Tap to Restart", 115, 300);
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
